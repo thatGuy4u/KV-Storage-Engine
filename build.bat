@@ -1,0 +1,33 @@
+@echo off
+setlocal
+
+rem Check if g++ is in PATH, otherwise fallback to standard MinGW64 path
+where g++ >nul 2>nul
+if %ERRORLEVEL% EQU 0 (
+    set GXX=g++
+) else if exist "C:\msys64\mingw64\bin\g++.exe" (
+    set GXX=C:\msys64\mingw64\bin\g++.exe
+) else (
+    echo [ERROR] g++ compiler not found! Please ensure MinGW / g++ is installed.
+    exit /b 1
+)
+
+echo Building KVstorage using: %GXX%
+echo [1/2] Compiling kvstore.exe (Interactive REPL)...
+%GXX% -std=c++17 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/main.cpp -o kvstore.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] Failed to compile kvstore.exe
+    exit /b 1
+)
+
+echo [2/2] Compiling kvbench.exe (Performance Benchmark)...
+%GXX% -std=c++17 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/benchmark.cpp -o kvbench.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] Failed to compile kvbench.exe
+    exit /b 1
+)
+
+echo.
+echo [SUCCESS] Build completed successfully!
+echo Run '.\kvstore.exe' to launch the database CLI.
+echo Run '.\kvbench.exe' to execute the performance benchmark.
