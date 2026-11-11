@@ -244,6 +244,27 @@ vector<string> KVStore::keys() {
     return result;
 }
 
+vector<pair<string, string>> KVStore::scan(const string& prefix, size_t limit) {
+    lock_guard<mutex> lock(mutex_);
+    vector<pair<string, string>> result;
+
+    for (auto it = store_.begin(); it != store_.end() && result.size() < limit; ) {
+        if (isExpired(it->second)) {
+            walWriteDel(it->first);
+            lru_list_.erase(it->second.lru_it);
+            it = store_.erase(it);
+            ++stat_expired_;
+        } else {
+            // C++20/C++23 native starts_with
+            if (prefix.empty() || it->first.starts_with(prefix)) {
+                result.emplace_back(it->first, it->second.value);
+            }
+            ++it;
+        }
+    }
+    return result;
+}
+
 size_t KVStore::count() {
     lock_guard<mutex> lock(mutex_);
     return store_.size();

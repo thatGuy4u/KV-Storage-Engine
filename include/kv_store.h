@@ -93,6 +93,10 @@ public:
     /// Return all non-expired keys.
     std::vector<std::string> keys();
 
+    /// Return key-value pairs matching a given prefix (e.g. "user:").
+    /// If prefix is empty, returns all active key-value pairs up to `limit`.
+    std::vector<std::pair<std::string, std::string>> scan(const std::string& prefix = "", size_t limit = 100);
+
     /// Return number of entries (may include not-yet-evicted expired keys).
     size_t count();
 

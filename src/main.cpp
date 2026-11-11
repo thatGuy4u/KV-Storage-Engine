@@ -64,6 +64,7 @@ static void print_help() {
   |  TTL key           Remaining TTL in ms (-1=none, -2=gone)    |
   |                                                              |
   |  KEYS              List all keys                             |
+  |  SCAN [prefix]     Find keys by prefix with values           |
   |  COUNT             Number of entries                         |
   |  CLEAR             Remove all entries                        |
   |                                                              |
@@ -207,6 +208,22 @@ int main() {
             } else {
                 for (size_t i = 0; i < all.size(); ++i)
                     cout << i + 1 << ") \"" << all[i] << "\"\n";
+            }
+        }
+
+        // ── SCAN [prefix] ────────────────────────────────────
+        else if (cmd == "SCAN") {
+            string prefix;
+            stream >> prefix;
+            size_t limit = 100;
+            stream >> limit;
+
+            auto matches = db.scan(prefix, limit);
+            if (matches.empty()) {
+                cout << "(empty list)\n";
+            } else {
+                for (size_t i = 0; i < matches.size(); ++i)
+                    cout << i + 1 << ") \"" << matches[i].first << "\" -> \"" << matches[i].second << "\"\n";
             }
         }
 

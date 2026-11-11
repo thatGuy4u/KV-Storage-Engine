@@ -52,6 +52,16 @@ void test_basic_crud() {
         assert(db.get("user") == nullopt);
         assert(db.count() == 1);
 
+        // SCAN (prefix search)
+        db.set("user:1", "Alice");
+        db.set("user:2", "Bob");
+        db.set("order:1", "Pizza");
+        auto user_matches = db.scan("user:");
+        assert(user_matches.size() == 2);
+        auto order_matches = db.scan("order:");
+        assert(order_matches.size() == 1);
+        assert(order_matches[0].second == "Pizza");
+
         // CLEAR
         db.clear();
         assert(db.count() == 0);
