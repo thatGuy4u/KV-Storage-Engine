@@ -94,16 +94,16 @@ KVstorage/
 ### Manual Build (MinGW g++)
 ```bash
 # Core CLI REPL
-g++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/main.cpp -o kvstore.exe
+g++ -std=c++23 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/main.cpp -o kvstore.exe
 
 # TCP Network Server
-g++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/server.cpp -lws2_32 -o kvserver.exe
+g++ -std=c++23 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/server.cpp -lws2_32 -o kvserver.exe
 
 # Benchmark
-g++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/benchmark.cpp -o kvbench.exe
+g++ -std=c++23 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/benchmark.cpp -o kvbench.exe
 
 # Automated Tests
-g++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp tests/test_kvstore.cpp -o kvtest.exe
+g++ -std=c++23 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp tests/test_kvstore.cpp -o kvtest.exe
 ```
 
 ---

@@ -103,6 +103,20 @@ public:
     /// Remove all entries.
     void clear();
 
+    // ─── Atomic Transactions (MULTI / EXEC / DISCARD) ──────────
+
+    struct TxOp {
+        enum class Type { SET, DEL } type;
+        std::string key;
+        std::string value;
+        int64_t ttl_ms = -1;
+    };
+
+    /// Atomically execute a batch of operations under a single mutex lock.
+    /// Operations are committed to the WAL in a single atomic batch.
+    /// Returns vector of result strings (e.g. "OK", ":1", ":0") for each op.
+    std::vector<std::string> execTx(const std::vector<TxOp>& ops);
+
     // ─── TTL ───────────────────────────────────────────────────
 
     /// Get remaining TTL in milliseconds.
