@@ -168,7 +168,7 @@ private:
     // ─── State ─────────────────────────────────────────────────
 
     KVConfig config_;
-    std::ofstream wal_file_;
+    mutable std::ofstream wal_file_;  // mutable: walSize() flushes in a const context
     size_t replayed_ops_ = 0;
 
     mutable std::mutex mutex_;

@@ -4,7 +4,7 @@ A mini key-value database engine built from scratch in C++17.
 
 Inspired by systems like Redis and LevelDB — this project implements a fully
 functional KV store with persistence, crash recovery, TTL, LRU eviction, and
-a Redis-like CLI, all in ~600 lines of clean, well-commented C++.
+a Redis-like CLI, all in ~1,000 lines of clean, well-commented C++.
 
 ## ✨ Features
 
@@ -71,8 +71,8 @@ KVstorage/
 ├── include/
 │   └── kv_store.h            # KVStore class — full API
 ├── src/
-│   ├── kv_store.cpp          # Engine implementation (~350 lines)
-│   ├── main.cpp              # Interactive REPL (~200 lines)
+│   ├── kv_store.cpp          # Engine implementation (~500 lines)
+│   ├── main.cpp              # Interactive REPL (~270 lines)
 │   └── benchmark.cpp         # Performance benchmarks
 ├── data/
 │   ├── .gitignore            # Ignore WAL files

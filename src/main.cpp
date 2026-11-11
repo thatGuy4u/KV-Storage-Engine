@@ -1,7 +1,6 @@
 #include "kv_store.h"
 
 #include <algorithm>
-#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -117,11 +116,13 @@ int main() {
                 cout << "(error) Usage: SET key value [EX secs | PX ms]\n";
                 continue;
             }
-            string value = parse_value(stream);
-            if (value.empty()) {
+            // Check that a value was provided after the key
+            stream >> ws;
+            if (stream.eof()) {
                 cout << "(error) Usage: SET key value [EX secs | PX ms]\n";
                 continue;
             }
+            string value = parse_value(stream);
 
             // Parse optional TTL flags
             int64_t ttl_ms = -1;
@@ -215,21 +216,25 @@ int main() {
             double hit_rate = (s.cache_hits + s.cache_misses > 0)
                 ? 100.0 * s.cache_hits / (s.cache_hits + s.cache_misses) : 0.0;
 
+            // Pre-format string values for consistent column alignment
+            char hr_str[32];
+            snprintf(hr_str, sizeof(hr_str), "%.1f%%", hit_rate);
+            string wal_str = format_bytes(s.wal_size);
+
             cout << "\n"
                 << "  ┌─────────────────────────────────────┐\n"
                 << "  │        Engine Statistics             │\n"
                 << "  ├─────────────────────────────────────┤\n";
-            printf("  │  Keys:       %-22zu │\n", s.total_keys);
-            printf("  │  SETs:       %-22zu │\n", s.total_sets);
-            printf("  │  GETs:       %-22zu │\n", s.total_gets);
-            printf("  │  DELs:       %-22zu │\n", s.total_dels);
-            printf("  │  Hits:       %-22zu │\n", s.cache_hits);
-            printf("  │  Misses:     %-22zu │\n", s.cache_misses);
-            printf("  │  Hit Rate:   %-20.1f%% │\n", hit_rate);
-            printf("  │  Evictions:  %-22zu │\n", s.evictions);
-            printf("  │  Expirations:%-22zu │\n", s.expirations);
-            cout << "  │  WAL Size:   " << left << setw(22)
-                 << format_bytes(s.wal_size) << " │\n";
+            printf("  │  %-13s%-21zu │\n", "Keys:", s.total_keys);
+            printf("  │  %-13s%-21zu │\n", "SETs:", s.total_sets);
+            printf("  │  %-13s%-21zu │\n", "GETs:", s.total_gets);
+            printf("  │  %-13s%-21zu │\n", "DELs:", s.total_dels);
+            printf("  │  %-13s%-21zu │\n", "Hits:", s.cache_hits);
+            printf("  │  %-13s%-21zu │\n", "Misses:", s.cache_misses);
+            printf("  │  %-13s%-21s │\n", "Hit Rate:", hr_str);
+            printf("  │  %-13s%-21zu │\n", "Evictions:", s.evictions);
+            printf("  │  %-13s%-21zu │\n", "Expirations:", s.expirations);
+            printf("  │  %-13s%-21s │\n", "WAL Size:", wal_str.c_str());
             cout << "  └─────────────────────────────────────┘\n\n";
         }
 

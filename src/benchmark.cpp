@@ -28,7 +28,8 @@ static BenchResult bench(const string& name, size_t ops, Func&& fn) {
     fn();
     auto t1 = chrono::high_resolution_clock::now();
     double ms = chrono::duration<double, milli>(t1 - t0).count();
-    return {name, ops, ms, ops / (ms / 1000.0)};
+    double ops_sec = (ms > 0.0) ? ops / (ms / 1000.0) : 0.0;
+    return {name, ops, ms, ops_sec};
 }
 
 static string random_string(mt19937& rng, size_t len) {

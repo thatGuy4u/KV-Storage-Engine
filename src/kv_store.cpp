@@ -156,7 +156,8 @@ bool KVStore::set(const string& key, const string& value, int64_t ttl_ms) {
         touchLRU(key, it->second);
         it->second.value     = value;
         it->second.expire_at = expire_at;
-        evictIfNeeded();
+        // No evictIfNeeded() here — updating an existing key
+        // doesn't change store size, so eviction isn't needed.
         return false;  // not new
     }
 
@@ -231,6 +232,7 @@ vector<string> KVStore::keys() {
     // Collect non-expired keys, lazily evict expired ones
     for (auto it = store_.begin(); it != store_.end(); ) {
         if (isExpired(it->second)) {
+            walWriteDel(it->first);  // log expiry to WAL for consistency
             lru_list_.erase(it->second.lru_it);
             it = store_.erase(it);
             ++stat_expired_;
@@ -310,6 +312,7 @@ void KVStore::walWriteSet(const string& key, const string& value, int64_t expire
 
     wal_file_.write(buf.data(), static_cast<streamsize>(buf.size()));
     if (config_.sync_writes) wal_file_.flush();
+    // TODO: check wal_file_.good() — a disk-full write fails silently here
 }
 
 void KVStore::walWriteDel(const string& key) {
@@ -486,15 +489,18 @@ int64_t KVStore::compact() {
     wal_file_.close();
     fs::rename(temp_path, config_.wal_path);
     wal_file_.open(config_.wal_path, ios::binary | ios::app);
+    if (!wal_file_.is_open())
+        throw runtime_error("Cannot reopen WAL after compaction: " + config_.wal_path);
 
     auto new_size = static_cast<int64_t>(walSize());
     return old_size - new_size;
 }
 
 uintmax_t KVStore::walSize() const {
-    // Flush any buffered writes so file_size reflects reality
+    // Flush any buffered writes so file_size reflects reality.
+    // wal_file_ is mutable, so this is safe in a const method.
     if (wal_file_.is_open()) {
-        const_cast<ofstream&>(wal_file_).flush();
+        wal_file_.flush();
     }
     error_code ec;
     auto sz = fs::file_size(config_.wal_path, ec);
