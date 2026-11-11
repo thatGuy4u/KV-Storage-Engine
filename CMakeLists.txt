@@ -21,3 +21,7 @@ target_link_libraries(kvbench PRIVATE kvstore_core)
 # ── Test Suite executable ──
 add_executable(kvtest tests/test_kvstore.cpp)
 target_link_libraries(kvtest PRIVATE kvstore_core)
+
+# ── TCP Server executable (Mini-Redis) ──
+add_executable(kvserver src/server.cpp)
+target_link_libraries(kvserver PRIVATE kvstore_core ws2_32)

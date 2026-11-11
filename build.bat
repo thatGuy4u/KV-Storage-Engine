@@ -27,16 +27,24 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b 1
 )
 
-echo [3/3] Compiling kvtest.exe (Automated Unit Tests)...
+echo [3/4] Compiling kvtest.exe (Automated Unit Tests)...
 %GXX% -std=c++17 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp tests/test_kvstore.cpp -o kvtest.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Failed to compile kvtest.exe
     exit /b 1
 )
 
+echo [4/4] Compiling kvserver.exe (TCP Mini-Redis Server)...
+%GXX% -std=c++17 -O2 -Wall -Wextra -Iinclude src/kv_store.cpp src/server.cpp -lws2_32 -o kvserver.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] Failed to compile kvserver.exe
+    exit /b 1
+)
+
 echo.
 echo [SUCCESS] Build completed successfully!
-echo Run '.\kvstore.exe' to launch the database CLI.
-echo Run '.\kvbench.exe' to execute the performance benchmark.
-echo Run '.\kvtest.exe'  to run the automated test suite.
+echo Run '.\kvstore.exe'  to launch the interactive database CLI.
+echo Run '.\kvserver.exe' to launch the TCP Network Database Server (port 6380).
+echo Run '.\kvbench.exe'  to execute the performance benchmark.
+echo Run '.\kvtest.exe'   to run the automated test suite.
 
