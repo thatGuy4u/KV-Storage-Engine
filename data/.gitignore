@@ -1,0 +1,4 @@
+# Ignore WAL data files — these are runtime artifacts, not source code
+*.wal
+*.wal.tmp
+

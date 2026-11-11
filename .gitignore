@@ -1,0 +1,16 @@
+# Build artifacts
+*.exe
+*.o
+*.obj
+build/
+
+# WAL data (runtime generated)
+data/*.wal
+data/*.wal.tmp
+
+# IDE / editor files
+.vscode/
+.idea/
+*.swp
+*~
+
