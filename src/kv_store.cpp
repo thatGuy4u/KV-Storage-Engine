@@ -456,14 +456,23 @@ void KVStore::replayLog() {
 int64_t KVStore::compact() {
     lock_guard<mutex> lock(mutex_);
 
+    // Flush and close current WAL so OS updates directory entry file size
+    if (wal_file_.is_open()) {
+        wal_file_.flush();
+        wal_file_.close();
+    }
+
     auto old_size = static_cast<int64_t>(walSize());
 
     // Write only live state to a temp file
     string temp_path = config_.wal_path + ".tmp";
     {
         ofstream temp(temp_path, ios::binary | ios::trunc);
-        if (!temp.is_open())
+        if (!temp.is_open()) {
+            // Reopen WAL before throwing so object remains valid
+            wal_file_.open(config_.wal_path, ios::binary | ios::app);
             throw runtime_error("Cannot create temp file for compaction");
+        }
 
         for (const auto& [key, entry] : store_) {
             if (isExpired(entry)) continue;  // skip expired
@@ -485,9 +494,11 @@ int64_t KVStore::compact() {
         temp.flush();
     }
 
-    // Swap: close old WAL → rename temp → reopen
-    wal_file_.close();
+    // Atomic replace: remove old WAL if needed, rename temp -> wal
+    error_code ec;
+    fs::remove(config_.wal_path, ec); // ensure destination is clear for rename
     fs::rename(temp_path, config_.wal_path);
+
     wal_file_.open(config_.wal_path, ios::binary | ios::app);
     if (!wal_file_.is_open())
         throw runtime_error("Cannot reopen WAL after compaction: " + config_.wal_path);
@@ -497,10 +508,11 @@ int64_t KVStore::compact() {
 }
 
 uintmax_t KVStore::walSize() const {
-    // Flush any buffered writes so file_size reflects reality.
-    // wal_file_ is mutable, so this is safe in a const method.
+    // If open and has an active write position, tellp() gives exact bytes
     if (wal_file_.is_open()) {
         wal_file_.flush();
+        auto pos = wal_file_.tellp();
+        if (pos > 0) return static_cast<uintmax_t>(pos);
     }
     error_code ec;
     auto sz = fs::file_size(config_.wal_path, ec);

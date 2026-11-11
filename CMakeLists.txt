@@ -17,3 +17,7 @@ target_link_libraries(kvstore PRIVATE kvstore_core)
 # ── Benchmark executable ──
 add_executable(kvbench src/benchmark.cpp)
 target_link_libraries(kvbench PRIVATE kvstore_core)
+
+# ── Test Suite executable ──
+add_executable(kvtest tests/test_kvstore.cpp)
+target_link_libraries(kvtest PRIVATE kvstore_core)

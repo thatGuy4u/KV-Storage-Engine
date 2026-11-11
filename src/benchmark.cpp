@@ -56,8 +56,8 @@ int main() {
     // Clean up previous run
     fs::remove(wal);
 
-    cout << "\n  ⚡ KVstorage Benchmark — " << N << " ops per test\n";
-    cout << "  ──────────────────────────────────────────────────────\n\n";
+    cout << "\n  [KVstorage Benchmark] " << N << " ops per test\n";
+    cout << "  ------------------------------------------------------\n\n";
 
     // Pre-generate keys and values
     mt19937 rng(42);

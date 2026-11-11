@@ -5,6 +5,11 @@
 #include <sstream>
 #include <string>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
 using namespace std;
 
 // ═══════════════════════════════════════════════════════════════
@@ -45,29 +50,29 @@ static string format_bytes(uintmax_t bytes) {
 
 static void print_help() {
     cout << R"(
-  ╔══════════════════════════════════════════════════════════════╗
-  ║              KVstorage v1.0 — Commands                     ║
-  ╠══════════════════════════════════════════════════════════════╣
-  ║                                                            ║
-  ║  SET key value [EX secs | PX ms]                           ║
-  ║      Store a key-value pair, optionally with a TTL.        ║
-  ║      EX = seconds, PX = milliseconds until expiry.         ║
-  ║                                                            ║
-  ║  GET key           Retrieve a value                        ║
-  ║  DEL key           Delete a key                            ║
-  ║  EXISTS key        Check if key exists                     ║
-  ║  TTL key           Remaining TTL in ms (-1=none, -2=gone)  ║
-  ║                                                            ║
-  ║  KEYS              List all keys                           ║
-  ║  COUNT             Number of entries                       ║
-  ║  CLEAR             Remove all entries                      ║
-  ║                                                            ║
-  ║  STATS             Show engine statistics                  ║
-  ║  COMPACT           Shrink the WAL log file                 ║
-  ║  HELP              Show this help                          ║
-  ║  EXIT / QUIT       Quit                                    ║
-  ║                                                            ║
-  ╚══════════════════════════════════════════════════════════════╝
+  +--------------------------------------------------------------+
+  |                  KVstorage v1.0 - Commands                   |
+  +--------------------------------------------------------------+
+  |                                                              |
+  |  SET key value [EX secs | PX ms]                             |
+  |      Store a key-value pair, optionally with a TTL.          |
+  |      EX = seconds, PX = milliseconds until expiry.           |
+  |                                                              |
+  |  GET key           Retrieve a value                          |
+  |  DEL key           Delete a key                              |
+  |  EXISTS key        Check if key exists                       |
+  |  TTL key           Remaining TTL in ms (-1=none, -2=gone)    |
+  |                                                              |
+  |  KEYS              List all keys                             |
+  |  COUNT             Number of entries                         |
+  |  CLEAR             Remove all entries                        |
+  |                                                              |
+  |  STATS             Show engine statistics                    |
+  |  COMPACT           Shrink the WAL log file                   |
+  |  HELP              Show this help                            |
+  |  EXIT / QUIT       Quit                                      |
+  |                                                              |
+  +--------------------------------------------------------------+
 )" << endl;
 }
 
@@ -76,20 +81,26 @@ static void print_help() {
 // ═══════════════════════════════════════════════════════════════
 
 int main() {
+#ifdef _WIN32
+    // Enable UTF-8 code page on Windows console
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
+
     KVConfig config;
     config.wal_path = "data/kvstore.wal";
 
     KVStore db(config);
 
-    cout << "\n  \xF0\x9F\x97\x84\xEF\xB8\x8F  KVstorage v1.0 — Mini Key-Value Database Engine\n";
+    cout << "\n  [KVstorage v1.0] Mini Key-Value Database Engine\n";
     cout << "  Features: Binary WAL | CRC32 | Thread-safe | TTL | LRU\n";
 
     if (db.replayedOps() > 0) {
-        cout << "  \xE2\x99\xBB\xEF\xB8\x8F  Recovered: " << db.count() << " keys from "
+        cout << "  [*] Recovered: " << db.count() << " keys from "
              << db.replayedOps() << " WAL records ("
              << format_bytes(db.walSize()) << ")\n";
     } else {
-        cout << "  \xE2\x9C\xA8 Fresh database — no previous data found.\n";
+        cout << "  [*] Fresh database - no previous data found.\n";
     }
     cout << "  Type HELP for commands.\n\n";
 
@@ -207,7 +218,7 @@ int main() {
         // ── CLEAR ────────────────────────────────────────────
         else if (cmd == "CLEAR") {
             db.clear();
-            cout << "OK — all entries removed\n";
+            cout << "OK - all entries removed\n";
         }
 
         // ── STATS ────────────────────────────────────────────
@@ -222,20 +233,20 @@ int main() {
             string wal_str = format_bytes(s.wal_size);
 
             cout << "\n"
-                << "  ┌─────────────────────────────────────┐\n"
-                << "  │        Engine Statistics             │\n"
-                << "  ├─────────────────────────────────────┤\n";
-            printf("  │  %-13s%-21zu │\n", "Keys:", s.total_keys);
-            printf("  │  %-13s%-21zu │\n", "SETs:", s.total_sets);
-            printf("  │  %-13s%-21zu │\n", "GETs:", s.total_gets);
-            printf("  │  %-13s%-21zu │\n", "DELs:", s.total_dels);
-            printf("  │  %-13s%-21zu │\n", "Hits:", s.cache_hits);
-            printf("  │  %-13s%-21zu │\n", "Misses:", s.cache_misses);
-            printf("  │  %-13s%-21s │\n", "Hit Rate:", hr_str);
-            printf("  │  %-13s%-21zu │\n", "Evictions:", s.evictions);
-            printf("  │  %-13s%-21zu │\n", "Expirations:", s.expirations);
-            printf("  │  %-13s%-21s │\n", "WAL Size:", wal_str.c_str());
-            cout << "  └─────────────────────────────────────┘\n\n";
+                << "  +-------------------------------------+\n"
+                << "  |          Engine Statistics          |\n"
+                << "  +-------------------------------------+\n";
+            printf("  |  %-13s%-21zu |\n", "Keys:", s.total_keys);
+            printf("  |  %-13s%-21zu |\n", "SETs:", s.total_sets);
+            printf("  |  %-13s%-21zu |\n", "GETs:", s.total_gets);
+            printf("  |  %-13s%-21zu |\n", "DELs:", s.total_dels);
+            printf("  |  %-13s%-21zu |\n", "Hits:", s.cache_hits);
+            printf("  |  %-13s%-21zu |\n", "Misses:", s.cache_misses);
+            printf("  |  %-13s%-21s |\n", "Hit Rate:", hr_str);
+            printf("  |  %-13s%-21zu |\n", "Evictions:", s.evictions);
+            printf("  |  %-13s%-21zu |\n", "Expirations:", s.expirations);
+            printf("  |  %-13s%-21s |\n", "WAL Size:", wal_str.c_str());
+            cout << "  +-------------------------------------+\n\n";
         }
 
         // ── COMPACT ──────────────────────────────────────────
@@ -243,8 +254,8 @@ int main() {
             auto before = db.walSize();
             auto saved  = db.compact();
             auto after  = db.walSize();
-            cout << "OK — WAL compacted: " << format_bytes(before)
-                 << " → " << format_bytes(after)
+            cout << "OK - WAL compacted: " << format_bytes(before)
+                 << " -> " << format_bytes(after)
                  << " (saved " << format_bytes(saved > 0 ? saved : 0) << ")\n";
         }
 
