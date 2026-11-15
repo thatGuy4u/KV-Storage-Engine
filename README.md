@@ -191,7 +191,3 @@ Output:
 5. **Lazy Expiration (TTL):** Evicting expired keys on access without costly timer loops.
 6. **Concurrency & Thread Safety:** Resource synchronization using `std::mutex` and RAII guards (`std::lock_guard`).
 7. **Network Programming:** Multithreaded TCP socket server handling multiple remote clients simultaneously.
-
-## 📝 License
-
-MIT License — free to use and modify for learning, projects, and interviews.
