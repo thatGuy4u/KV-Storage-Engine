@@ -47,4 +47,3 @@ echo Run '.\kvstore.exe'  to launch the interactive database CLI.
 echo Run '.\kvserver.exe' to launch the TCP Network Database Server (port 6380).
 echo Run '.\kvbench.exe'  to execute the performance benchmark.
 echo Run '.\kvtest.exe'   to run the automated test suite.
-
