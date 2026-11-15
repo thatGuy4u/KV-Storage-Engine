@@ -308,6 +308,52 @@ void test_concurrency() {
     log_pass("test_concurrency");
 }
 
+// ─────────────────────────────────────────────────────────────
+// 8. Atomic Transactions (MULTI / EXEC)
+// ─────────────────────────────────────────────────────────────
+void test_atomic_transactions() {
+    string wal = "data/test_tx.wal";
+    fs::remove(wal);
+
+    {
+        KVConfig cfg;
+        cfg.wal_path = wal;
+        KVStore db(cfg);
+
+        db.set("account:A", "100");
+        db.set("account:B", "50");
+
+        // Prepare atomic batch: transfer 30 from A to B
+        vector<KVStore::TxOp> tx = {
+            {KVStore::TxOp::Type::SET, "account:A", "70", -1},
+            {KVStore::TxOp::Type::SET, "account:B", "80", -1},
+            {KVStore::TxOp::Type::DEL, "old_key", "", -1}
+        };
+
+        auto res = db.execTx(tx);
+        assert(res.size() == 3);
+        assert(res[0] == "OK");
+        assert(res[1] == "OK");
+        assert(res[2] == ":0"); // key didn't exist
+
+        assert(db.get("account:A").value() == "70");
+        assert(db.get("account:B").value() == "80");
+    }
+
+    // Verify persisted across restart
+    {
+        KVConfig cfg;
+        cfg.wal_path = wal;
+        KVStore db(cfg);
+
+        assert(db.get("account:A").value() == "70");
+        assert(db.get("account:B").value() == "80");
+    }
+
+    fs::remove(wal);
+    log_pass("test_atomic_transactions");
+}
+
 int main() {
     cout << "\n  [TEST] Running KVstorage Automated Test Suite\n";
     cout << "  =============================================\n";
@@ -319,7 +365,8 @@ int main() {
     test_lru_eviction();
     test_wal_compaction();
     test_concurrency();
+    test_atomic_transactions();
 
-    cout << "\n  [SUCCESS] ALL 7 TEST SUITES PASSED! (0 failures)\n\n";
+    cout << "\n  [SUCCESS] ALL 8 TEST SUITES PASSED! (0 failures)\n\n";
     return 0;
 }

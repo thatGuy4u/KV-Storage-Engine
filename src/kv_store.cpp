@@ -280,6 +280,49 @@ void KVStore::clear() {
 }
 
 // ═══════════════════════════════════════════════════════════════
+//  Atomic Transactions
+// ═══════════════════════════════════════════════════════════════
+
+vector<string> KVStore::execTx(const vector<TxOp>& ops) {
+    lock_guard<mutex> lock(mutex_);
+    vector<string> results;
+    results.reserve(ops.size());
+
+    for (const auto& op : ops) {
+        if (op.type == TxOp::Type::SET) {
+            ++stat_sets_;
+            int64_t expire_at = (op.ttl_ms > 0) ? now_ms() + op.ttl_ms : -1;
+            walWriteSet(op.key, op.value, expire_at);
+
+            auto it = store_.find(op.key);
+            if (it != store_.end()) {
+                touchLRU(op.key, it->second);
+                it->second.value = op.value;
+                it->second.expire_at = expire_at;
+                results.push_back("OK");
+            } else {
+                lru_list_.push_front(op.key);
+                store_[op.key] = Entry{op.value, expire_at, lru_list_.begin()};
+                evictIfNeeded();
+                results.push_back("OK");
+            }
+        } else if (op.type == TxOp::Type::DEL) {
+            ++stat_dels_;
+            auto it = store_.find(op.key);
+            if (it != store_.end()) {
+                walWriteDel(op.key);
+                lru_list_.erase(it->second.lru_it);
+                store_.erase(it);
+                results.push_back(":1");
+            } else {
+                results.push_back(":0");
+            }
+        }
+    }
+    return results;
+}
+
+// ═══════════════════════════════════════════════════════════════
 //  TTL
 // ═══════════════════════════════════════════════════════════════
 

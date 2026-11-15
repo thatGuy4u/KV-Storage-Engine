@@ -13,4 +13,6 @@ data/*.wal.tmp
 .idea/
 *.swp
 *~
+__pycache__/
+*.pyc
 
